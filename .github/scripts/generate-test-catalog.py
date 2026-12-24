@@ -399,7 +399,7 @@ def main() -> None:
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
         " (preset `docs`). How the rationale blocks are written:"
-        " [TEST-7](../spec/testing.md#test-7)."
+        " [TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7)."
         f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
     )
     out.append("")
