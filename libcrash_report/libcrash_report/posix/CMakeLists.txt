@@ -19,8 +19,14 @@ endif()
 # dladdr(): in libdl before glibc 2.34, nothing to link since.
 target_link_libraries(libcrash_report PRIVATE ${CMAKE_DL_LIBS})
 libcrash_report_add_unit_test(platform.test.cpp)
+if(TARGET libcrash_report.posix.platform.test)
+  find_package(Threads REQUIRED)
+  target_link_libraries(libcrash_report.posix.platform.test PRIVATE Threads::Threads)
+endif()
 libcrash_report_add_unit_test(signal_code.test.cpp)
 if(NOT APPLE)
+  # macOS has no user-dirs.dirs.
+  libcrash_report_add_unit_test(desktop_directory.test.cpp)
   libcrash_report_add_unit_test(source_location_linux.test.cpp)
   if(TARGET libcrash_report.posix.source_location_linux.test)
     # The test expects a file and a line, in every configuration.

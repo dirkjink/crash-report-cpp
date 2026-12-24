@@ -26,6 +26,7 @@ int main() {
   if (parse_desktop_directory("#XDG_DESKTOP_DIR=\"/a\"\n", home) ||
       parse_desktop_directory("XDG_DESKTOP_DIR=\"a\"\n", home) ||
       parse_desktop_directory("XDG_DESKTOP_DIR=\"/a\n", home) ||
+      parse_desktop_directory("XDG_DESKTOP_DIR=/a\n", home) ||
       parse_desktop_directory("", home)) {
     return 4;
   }
