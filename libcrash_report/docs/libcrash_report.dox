@@ -1,0 +1,23 @@
+/// \mainpage libcrash_report API reference
+///
+/// libcrash_report writes a stack trace to a log file when a C++ program
+/// crashes. One call in `main()` is all it takes:
+///
+/// \code{.cpp}
+/// #include <libcrash_report/libcrash_report.hpp>
+///
+/// crash_report::set_signal_handler({.name = "app", .version = "1.0.0"});
+/// \endcode
+///
+/// In CMake:
+///
+/// \code{.cmake}
+/// find_package(libcrash_report 0.1 CONFIG REQUIRED)
+/// target_link_libraries(app PRIVATE crash_report::crash_report)
+/// \endcode
+///
+/// The layout, the conventions and the test evidence are on the
+/// <a href="../../">documentation site</a>.
+
+/// \namespace crash_report
+/// \brief Everything libcrash_report declares.

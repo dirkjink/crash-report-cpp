@@ -1,141 +1,147 @@
-[![GitHub](https://img.shields.io/github/license/asmaloney/asmCrashReport)](LICENSE)
+# crash_report
 
-# asmCrashReport
+[![Build](https://github.com/dirkjink/crash-report-cpp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dirkjink/crash-report-cpp/actions/workflows/build.yml)
+[![CodeQL](https://github.com/dirkjink/crash-report-cpp/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dirkjink/crash-report-cpp/actions/workflows/codeql.yml)
+[![Docs](https://github.com/dirkjink/crash-report-cpp/actions/workflows/docs.yml/badge.svg?branch=main)](https://dirkjink.github.io/crash-report-cpp/)
+[![Coverage](https://dirkjink.github.io/crash-report-cpp/coverage/badge.svg)](https://dirkjink.github.io/crash-report-cpp/coverage/)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dirkjink/crash-report-cpp/badge)](https://scorecard.dev/viewer/?uri=github.com/dirkjink/crash-report-cpp)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 
-Provides a simple way to get stack trace information from crashes when using the [MinGW](https://en.wikipedia.org/wiki/MinGW) 32-bit or macOS clang compilers for [Qt](https://www.qt.io/)-based applications.
+A small C++20 library that writes a stack trace to a log file when the
+program crashes. It has no dependencies.
 
-This was made to fit my [purposes](https://asmaloney.com/2017/08/code/qt-crash-reporting-for-mingw-32-windows-and-clang-macos), but I think it is general enough to be useful to others.
+It started as a fork of Andy Maloney's
+[asmCrashReport](https://github.com/asmaloney/asmCrashReport), which is made
+for Qt applications built with MinGW or on macOS; his article
+[explains how it works](https://asmaloney.com/2017/08/code/crash-reporting-for-mingw-32-windows-and-clang-macos-with-qt/).
+This version uses the standard library instead of Qt and supports Linux
+([Coming from asmCrashReport](#coming-from-asmcrashreport)).
 
 ## Usage
 
-There is a complete example included in this repo.
+```cpp
+#include <libcrash_report/libcrash_report.hpp>
 
-In your .pro file, you need to include the asmCrashreport.pri file. e.g.:
+#include <filesystem>
+#include <iostream>
 
-```
-if ( !include( ../asmCrashReport.pri ) ) {
-    error( Could not find the asmCrashReport.pri file. )
+int main() {
+  crash_report::set_signal_handler(
+      {.name = "app", .version = "1.0.0"}, "/var/tmp/app-logs",
+      [](const std::filesystem::path& log_file, bool success) {
+        if (success) {
+          std::cerr << "app has crashed, see " << log_file << '\n';
+        }
+      });
+  // ...
 }
 ```
 
-This will define **ASM_CRASH_REPORT** for the preprocessor and modify the C/CXX and linker flags to include the debug symbols properly.
-
-In your main.cpp, include the header:
-
-```cpp
-#ifdef ASM_CRASH_REPORT
-#include "asmCrashReport.h"
-#endif
+```cmake
+find_package(libcrash_report 0.1 CONFIG REQUIRED)
+target_link_libraries(app PRIVATE crash_report::crash_report)
 ```
 
-In your _main()_ function, set your signal handler _after_ you have declared your **QApplication** and set the application name and version number:
+- **Directory:** without one, logs go to `<Desktop>/<name> Crash Logs`.
+- **Callback:** optional; it runs after the log was written, still inside the
+  crashed program.
+- **Exit code:** the program ends with 1.
+- **What counts as a crash:** SIGSEGV, SIGFPE, SIGILL, SIGABRT (so also an
+  uncaught exception and a failed `assert()`), SIGINT and SIGTERM.
 
-```cpp
-QApplication  app( argc, argv );
+For file names and lines, compile with `-g`; optimized code may leave out
+functions that the compiler inlined. Without debug information, the log names
+the functions only.
 
-app.setApplicationName( QStringLiteral( "asmCrashReportExample" ) );
-app.setApplicationVersion( QStringLiteral( "1.0.0" ) );
-
-#ifdef ASM_CRASH_REPORT
-  asmCrashReport::setSignalHandler( QString(), [] (const QString &inFileName, bool inSuccess) {
-     // do something with results - I show a QMessageBox (see example)
-  });
-#endif
-```
-
-**asmCrashReport::setSignalHandler** has the following prototype:
-
-```cpp
-// inCrashReportDirPath is the path to directory to write our crash report to. If this is not set, it will use Desktop/<App Name> Crash Logs/
-// inLogWrittenCallback is a callback that will be called after the log file is written
-void  setSignalHandler( const QString &inCrashReportDirPath = QString(), logWrittenCallback inLogWrittenCallback = nullptr );
-```
-
-The callback can be used to show a message to the user about where to find the log file. It's signature must be this:
-
-```cpp
-// inLogFileName is the full path to the log file which was written
-// inSuccess returns whether the file was successfully written or not
-typedef void (*logWrittenCallback)( const QString &inLogFileName, bool inSuccess );
-```
-
-## Windows
-
-Windows needs to be able to find the **addr2line** command line tool.
-
-Currently, asmCrashReporter will look for this in a tools directory next to the executable (see _asmCrashReport.cpp_'s **\_addr2line()** function).
-
-### cygwin
-
-I use **addr2line** from [Cygwin](https://www.cygwin.com/).
-
-When sending your build to a user, you will need to include some DLLs alongside the exe to make it work.
-
-The _tools_ directory (or whatever you change it to) should contain:
+A log on Linux:
 
 ```
--rwxrwx---+ 1 Administrators None  934931 Nov 21  2015 addr2line.exe
--rwxrwx---+ 1 Administrators None 1033235 Feb 20  2015 cygiconv-2.dll
--rwxrwx---+ 1 Administrators None   42515 Oct 23  2016 cygintl-8.dll
--rwxrwx---+ 1 Administrators None 3319090 Jul 12 05:00 cygwin1.dll
--rwxrwx---+ 1 Administrators None   85011 Mar  3 16:45 cygz.dll
-```
-
-These DLLs may be found in your Cygwin install's _bin_ directory.
-
-### MinGW
-
-The prebuilt MinGW Qt installers include **addr2line** in the _bin_ directory. It may require other DLLs in order to work on the target machine. (As mentioned above, I use cygwin, so I'm not sure what is required here.)
-
-## Example Logs
-
-macOS (clang):
-
-```
-asmCrashReportExample v1.0.0
-07 Aug 2017 @ 09:42:38
+crash_report v0.1.0
+24 Dec 2026 @ 14:17:48
 
 Caught SIGFPE: (integer divide by zero)
 
-2   libsystem_platform.dylib            0x00007fffacc42b3a _sigtramp + 26
-3   ???                                 0x0000000000000000 0x0 + 0
-4   asmCrashReportExample               0x0000000100008bd4 crashTest::function2(int) (in asmCrashReportExample) (main.cpp:26)
-5   asmCrashReportExample               0x0000000100008baa crashTest::function1() (in asmCrashReportExample) (main.cpp:31)
-6   asmCrashReportExample               0x00000001000085d5 crashTest::crashMe() (in asmCrashReportExample) (main.cpp:13)
-7   asmCrashReportExample               0x00000001000083de main + 206
-8   libdyld.dylib                       0x00007fffaca33235 start + 1
+[0] 0x00005567b1119f3f crash_report_app::(anonymous namespace)::divide(int) at crash.cpp:17
+[1] 0x00005567b1119f67 crash_report_app::(anonymous namespace)::divide_by_zero() at crash.cpp:23
+[2] 0x00005567b111a117 crash_report_app::crash(crash_report_app::CrashKind) at crash.cpp:62
+[3] 0x00005567b111ade0 main at crash_report.cpp:43 (discriminator 1)
 ```
 
-Windows (MinGW32):
+The program `crash_report` shows it: `crash_report [<kind> [<directory>]]`
+crashes in the way `<kind>` names, such as `divide-by-zero` or
+`stack-overflow`.
+
+## Platforms
+
+| Platform | State | Needs at run time |
+| --- | --- | --- |
+| Linux | supported, tested in CI | `addr2line` (binutils) in the `PATH`, or shipped as `tools/addr2line` next to the program |
+| macOS | not tested | `atos` (Xcode command line tools) |
+| Windows (MinGW) | not tested; compiled once by hand with MinGW-w64 GCC 13 | `tools\addr2line.exe` next to the program |
+| others | the fallback `generic`: a log without a stack trace | nothing |
+
+Without `addr2line`, the log on Linux and macOS falls back to the names the
+program exports, or to module and offset.
+
+### Windows
+
+`addr2line` finds an address only if the program is loaded where it was
+linked to be: link it with `-Wl,--disable-dynamicbase`. The MinGW
+distributions contain `addr2line.exe` in their `bin` directory; ship the DLLs
+it needs with it.
+
+### Limits
+
+The handler allocates memory and starts a program, which POSIX does not allow
+in a signal handler. After a crash inside `malloc()` it can block; it then
+ends the program after 60 seconds, without a log. This and more:
+[known limits](docs/guide/known-limits.md).
+
+## Coming from asmCrashReport
+
+| asmCrashReport | here |
+| --- | --- |
+| `asmCrashReport.pri` in a qmake project | the CMake package `libcrash_report` |
+| `#include "asmCrashReport.h"` | `#include <libcrash_report/libcrash_report.hpp>` |
+| `asmCrashReport::setSignalHandler( dir, callback )` | `crash_report::set_signal_handler(application, dir, callback)` |
+| name and version from `QCoreApplication` | the argument `application` |
+| `QString` in the callback | `const std::filesystem::path&` |
+| defined for release builds only (`ASM_CRASH_REPORT`) | works in every build |
+
+Why Qt went: [decision record 0006](docs/decisions/0006-crash-report-platforms.md).
+
+## Development
+
+The repository follows the template
+[cmake-canonical](https://github.com/dirkjink/cmake-canonical): a workspace of
+independent packages in the P1204R0 layout, which build, test and install on
+their own or together.
 
 ```
-asmCrashReportExample v1.0.0
-07 Aug 2017 @ 13:48:22
-
-EXCEPTION_INT_DIVIDE_BY_ZERO
-
-[0] 0x00000000004056ea crashTest::divideByZero(int) at C:\dev\asmCrashReport\build-example-Qt_5_9_1_MinGW_32bit/../example/main.cpp:18
-[1] 0x0000000000405749 crashTest::function2(int) at C:\dev\asmCrashReport\build-example-Qt_5_9_1_MinGW_32bit/../example/main.cpp:25
-[2] 0x0000000000405726 crashTest::function1() at C:\dev\asmCrashReport\build-example-Qt_5_9_1_MinGW_32bit/../example/main.cpp:30
-[3] 0x0000000000405707 crashTest::crashMe() at C:\dev\asmCrashReport\build-example-Qt_5_9_1_MinGW_32bit/../example/main.cpp:13
-[4] 0x0000000000403388 qMain(int, char**) at C:\dev\asmCrashReport\build-example-Qt_5_9_1_MinGW_32bit/../example/main.cpp:61
-[5] 0x0000000000404592 ?? at qtmain_win.cpp:?
+crash-report-cpp/
+├── CMakeLists.txt            # composes the packages, nothing else
+├── CMakePresets.json         # presets docs and fuzz; includes the policy
+├── CMakePresets.policy.json  # build policy: warnings, -Werror, static/shared, tidy, asan
+├── vcpkg.json                # vcpkg manifest: no dependencies at present
+├── CONVENTION.md             # the most important conventions on one page
+├── CONTRIBUTING.md           # how to contribute
+├── SECURITY.md               # how to report a vulnerability
+├── docs/                     # specification, guide, decision records
+├── libcrash_report/          # the library
+├── crash_report/             # the example program
+└── build/                    # everything a build creates; ignored
 ```
 
-## Pull Requests
+```sh
+export VCPKG_ROOT=~/vcpkg                            # setup: docs/guide/vcpkg.md
+cmake --workflow --preset ci                         # static, Release, -Werror, all tests
+cmake --preset tidy && cmake --build --preset tidy   # clang-tidy, findings are errors
+```
 
-Issues and pull requests welcome!
-
-## Notes
-
-If anyone knows why the macOS version doesn't get the first frame correct in the example I'd love to hear from you!
-
-This code might work on Linux too since the code path for macOS should be POSIX compliant, though I haven't tried it. It could also be extended to handle MSVC compiles (or maybe it already does!), but I don't use that compiler so I can't test it.
-
-## More Information
-
-See the post [Crash Reporting For MinGW 32 (Windows) and Clang (macOS) With Qt](https://asmaloney.com/2017/08/code/crash-reporting-for-mingw-32-windows-and-clang-macos-with-qt/) for details.
-
-07 August 2017
-Andy Maloney
-https://asmaloney.com
+Every other check, and how to run it locally:
+[docs/guide/quality.md](docs/guide/quality.md#locally). The rules are in the
+[specification](docs/spec/index.md), their reasons in the
+[guide](docs/guide/index.md). The docs site, with the test evidence, the
+coverage report and the API reference, is published at
+<https://dirkjink.github.io/crash-report-cpp/>.

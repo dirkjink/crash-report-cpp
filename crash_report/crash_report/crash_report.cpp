@@ -1,157 +1,50 @@
-#include <QApplication>
-#include <QDebug>
-#include <QMessageBox>
+#include <crash_report/arguments.hpp>
+#include <crash_report/crash.hpp>
 
-#include <cassert>
+#include <libcrash_report/libcrash_report.hpp>
+#include <libcrash_report/version.hpp>
 
-#ifdef ASM_CRASH_REPORT
-#include "asmCrashReport.h"
-#endif
+#include <cstddef>
+#include <cstdlib>
+#include <exception>
+#include <filesystem>
+#include <iostream>
+#include <span>
 
-class crashTest
-{
-   public:
-      void  divideByZero() { _function1(); }
-
-      void  accessViolation( int val ) { _accessViolation( val ); }
-
-      void stackoverflow() { _stackoverflow(); }
-
-      void throwError() { _throwError(); }
-
-      void outOfBounds() { _outOfBounds(); }
-
-      void abort() { _abort(); }
-
-   private:
-      // The purpose of all the private methods is just to provide a slightly longer call stack
-
-      void  _divideByZero( int val )
-      {
-         qDebug() << Q_FUNC_INFO << val;
-         int   foo = val / 0;
-      }
-
-      void  _function2( int val )
-      {
-         ++val;
-
-         _divideByZero( val );
-      }
-
-      void  _function1()
-      {
-         _function2( 41 );
-      }
-
-      void  _accessViolation( int val )
-      {
-         qDebug() << Q_FUNC_INFO;
-         int * foo = nullptr;
-         *foo = val;
-      }
-
-      void _stackoverflow()
-      {
-         qDebug() << Q_FUNC_INFO;
-         int foo[10000];
-         (void)foo;
-         stackoverflow();
-      }
-
-      void _throwError()
-      {
-         qDebug() << Q_FUNC_INFO;
-         throw "error";
-      }
-
-      void _outOfBounds()
-      {
-         qDebug() << Q_FUNC_INFO;
-         std::vector<int> v;
-         v[0] = 5;
-      }
-
-      void _abort()
-      {
-         qDebug() << Q_FUNC_INFO;
-         ::abort();
-      }
-};
-
-
-static void sMyTerminate()
-{
-   qCritical() << "Terminate handler called";
-   abort();  // forces abnormal termination
+namespace {
+void show_result(const std::filesystem::path& log_file, bool success) {
+  if (success) {
+    std::cerr << "Sorry, crash_report has crashed. A log file was written to:\n"
+              << log_file.string() << '\n';
+  } else {
+    std::cerr << "Sorry, crash_report has crashed and could not write a log "
+                 "file to:\n"
+              << log_file.string() << '\n';
+  }
 }
+}  // namespace
 
-
-int main( int argc, char** argv )
-{
-   std::set_terminate( sMyTerminate );
-
-   QApplication  app( argc, argv );
-
-   app.setApplicationName( QStringLiteral( "asmCrashReportTest" ) );
-   app.setApplicationVersion( QStringLiteral( "1.0.0" ) );
-
-#ifdef ASM_CRASH_REPORT
-   asmCrashReport::setSignalHandler( QString(), [] (const QString &inFileName, bool inSuccess) {
-      QString  message;
-
-      if ( inSuccess )
-      {
-         message = QStringLiteral( "Sorry, %1 has crashed. A log file was written to:\n\n%2\n\nPlease email this to support@example.com." ).arg( QCoreApplication::applicationName(), inFileName );
-      }
-      else
-      {
-         message = QStringLiteral( "Sorry, %1 has crashed and we could not write a log file to:\n\n%2\n\nPlease contact support@example.com." ).arg( QCoreApplication::applicationName(), inFileName );
-      }
-
-      QMessageBox::critical( nullptr, QObject::tr( "%1 Crashed" ).arg( QCoreApplication::applicationName() ), message );
-   });
-#endif
-
-   int crashType = 0;
-
-   if ( argc > 1 )
-   {
-      crashType = QString( argv[1] ).toInt();
-   }
-
-   crashTest crashTest;
-
-   switch ( crashType )
-   {
-      case 0:
-         crashTest.divideByZero();
-         break;
-
-      case 1:
-         crashTest.accessViolation( 17 );
-         break;
-
-      case 2:
-         crashTest.stackoverflow();
-         break;
-
-      case 3:
-         crashTest.throwError();
-         break;
-
-      case 4:
-         crashTest.outOfBounds();
-         break;
-
-      case 5:
-         crashTest.abort();
-         break;
-
-      default:
-         qDebug() << "Invalid crash type. Expecting 0-5.";
-         return 1;
-   }
-
-   return app.exec();
+// Crashes in the way the first argument names, to show the log the library
+// writes. Exit code 1 is that of the crash, 2 a wrong command line, 3 any
+// other failure.
+int main(int argc, char** argv) {
+  constexpr int exit_usage = 2;
+  constexpr int exit_failure = 3;
+  try {
+    const std::span<char* const> args(argv, static_cast<std::size_t>(argc));
+    const auto arguments = crash_report_app::parse_arguments(args);
+    if (!arguments) {
+      std::cerr << crash_report_app::usage();
+      return exit_usage;
+    }
+    crash_report::set_signal_handler(
+        {.name = "crash_report", .version = LIBCRASH_REPORT_VERSION_STR},
+        arguments->directory, show_result);
+    crash_report_app::crash(arguments->kind);
+  } catch (const std::exception& error) {
+    std::cerr << "crash_report: " << error.what() << '\n';
+    return exit_failure;
+  }
+  std::cerr << "crash_report: this crash does not happen on this platform\n";
+  return exit_failure;
 }
