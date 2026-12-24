@@ -20,7 +20,7 @@ struct StackFrame {
 std::vector<StackFrame> capture_stack();
 
 // "[<number>] 0x<address> <function> at <file>:<line>". Without debug
-// information or without the tool that reads it (addr2line, on macOS atos),
-// the function or the offset in its module.
+// information (on macOS also without atos), the function or the offset in its
+// module.
 std::string describe_frame(std::size_t number, const StackFrame& frame);
 }  // namespace crash_report::details

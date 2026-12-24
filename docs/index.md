@@ -1,7 +1,7 @@
 # crash-report-cpp
 
 crash_report writes a stack trace to a log file when a C++ program crashes. It
-is a library (`libcrash_report`) in C++20 without dependencies, and a program
+is a library (`libcrash_report`) in C++20, and a program
 (`crash_report`) that shows it by crashing. How to use the library:
 [README](https://github.com/dirkjink/crash-report-cpp#readme).
 
@@ -25,6 +25,7 @@ ID: its [specification](https://dirkjink.github.io/cmake-canonical/spec/) and it
 | [Decision 0004: platform code](decisions/0004-platform-code.md) | why code for one platform has an area of its own |
 | [Decision 0005: generated sources](decisions/0005-generated-sources.md) | where schemas and the code generated from them live, and why |
 | [Decision 0006: no Qt, and platforms that CI does not build](decisions/0006-crash-report-platforms.md) | why the library left Qt, and how the code for Windows and macOS is kept |
+| [Decision 0007: libbacktrace instead of addr2line](decisions/0007-libbacktrace.md) | why the library reads debug information itself on Linux, and what that costs |
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
 | [Coverage report](https://dirkjink.github.io/crash-report-cpp/coverage/) | line and branch coverage of the packages' code |
 | [API reference: libcrash_report](https://dirkjink.github.io/crash-report-cpp/api/libcrash_report/) | generated with Doxygen from the public headers |

@@ -105,6 +105,12 @@ runs:
       shell: bash
       run: command -v ninja || "$GITHUB_WORKSPACE/.github/scripts/apt-install.sh" ninja-build
 
+    # The port libbacktrace is built with them. Installed even when the binary
+    # cache has the port: whether it fits is known in the configure step only.
+    - name: Install the Autotools
+      shell: bash
+      run: '"$GITHUB_WORKSPACE/.github/scripts/apt-install.sh" autoconf autoconf-archive automake libtool'
+
     # CMake and Ninja, which vcpkg needs to detect the compiler, fetched here
     # where a failed download is tried again (in the configure step it is
     # not); from the cache this takes no time.

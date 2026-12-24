@@ -1,7 +1,8 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-# Public dependencies of libcrash_report go here, e.g. find_dependency(fmt 10).
+# Set in the CMakeLists.txt of the package; empty for a shared library.
+@libcrash_report_dependencies@
 
 include("${CMAKE_CURRENT_LIST_DIR}/libcrash_report-targets.cmake")
 check_required_components(libcrash_report)

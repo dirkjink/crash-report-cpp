@@ -9,7 +9,9 @@
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 
 A small C++20 library that writes a stack trace to a log file when the
-program crashes. It has no dependencies.
+program crashes. On Linux it reads the debug information with
+[libbacktrace](https://github.com/ianlancetaylor/libbacktrace), its only
+dependency; the program needs no tools at run time.
 
 It started as a fork of Andy Maloney's
 [asmCrashReport](https://github.com/asmaloney/asmCrashReport), which is made
@@ -43,6 +45,10 @@ find_package(libcrash_report 0.1 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE crash_report::crash_report)
 ```
 
+- **Dependency:** on Linux, the static library also needs libbacktrace when a
+  program is linked. `find_package()` looks for it as
+  `unofficial-libbacktrace`, the name of vcpkg's port `libbacktrace`. The
+  shared library contains it.
 - **Directory:** without one, logs go to `<Desktop>/<name> Crash Logs`.
 - **Callback:** optional; it runs after the log was written, still inside the
   crashed program.
@@ -58,14 +64,14 @@ A log on Linux:
 
 ```
 crash_report v0.1.0
-24 Dec 2026 @ 14:17:48
+24 Dec 2026 @ 14:57:35
 
 Caught SIGFPE: (integer divide by zero)
 
-[0] 0x00005567b1119f3f crash_report_app::(anonymous namespace)::divide(int) at crash.cpp:17
-[1] 0x00005567b1119f67 crash_report_app::(anonymous namespace)::divide_by_zero() at crash.cpp:23
-[2] 0x00005567b111a117 crash_report_app::crash(crash_report_app::CrashKind) at crash.cpp:62
-[3] 0x00005567b111ade0 main at crash_report.cpp:43 (discriminator 1)
+[0] 0x000056e4e4e23ebf crash_report_app::(anonymous namespace)::divide(int) at crash.cpp:19
+[1] 0x000056e4e4e23ee7 crash_report_app::(anonymous namespace)::divide_by_zero() at crash.cpp:25
+[2] 0x000056e4e4e24097 crash_report_app::crash(crash_report_app::CrashKind) at crash.cpp:65
+[3] 0x000056e4e4e24d60 main at crash_report.cpp:43
 ```
 
 The program `crash_report` shows it: `crash_report [<kind> [<directory>]]`
@@ -76,13 +82,14 @@ crashes in the way `<kind>` names, such as `divide-by-zero` or
 
 | Platform | State | Needs at run time |
 | --- | --- | --- |
-| Linux | supported, tested in CI | `addr2line` (binutils) in the `PATH`, or shipped as `tools/addr2line` next to the program |
+| Linux | supported, tested in CI | nothing |
 | macOS | not tested | `atos` (Xcode command line tools) |
 | Windows (MinGW) | not tested; compiled once by hand with MinGW-w64 GCC 13 | `tools\addr2line.exe` next to the program |
 | others | the fallback `generic`: a log without a stack trace | nothing |
 
-Without `addr2line`, the log on Linux and macOS falls back to the names the
-program exports, or to module and offset.
+What the debug information and the symbols do not name appears in the log as
+module and offset; so does everything on macOS without `atos`, except the
+names the program exports.
 
 ### Windows
 
@@ -93,8 +100,8 @@ it needs with it.
 
 ### Limits
 
-The handler allocates memory and starts a program, which POSIX does not allow
-in a signal handler. After a crash inside `malloc()` it can block; it then
+The handler allocates memory, and on macOS and Windows it starts a program,
+which POSIX does not allow in a signal handler. After a crash inside `malloc()` it can block; it then
 ends the program after 60 seconds, without a log. This and more:
 [known limits](docs/known-limits.md).
 
@@ -123,7 +130,7 @@ crash-report-cpp/
 ├── CMakeLists.txt            # composes the packages, nothing else
 ├── CMakePresets.json         # presets docs and fuzz; includes the policy
 ├── CMakePresets.policy.json  # build policy: warnings, -Werror, static/shared, tidy, asan
-├── vcpkg.json                # vcpkg manifest: no dependencies at present
+├── vcpkg.json                # vcpkg manifest: libbacktrace on Linux
 ├── CONVENTION.md             # the most important conventions on one page
 ├── CONTRIBUTING.md           # how to contribute
 ├── SECURITY.md               # how to report a vulnerability
@@ -131,6 +138,12 @@ crash-report-cpp/
 ├── libcrash_report/          # the library
 ├── crash_report/             # the example program
 └── build/                    # everything a build creates; ignored
+```
+
+vcpkg builds libbacktrace once and needs the Autotools for that:
+
+```sh
+sudo apt install autoconf autoconf-archive automake libtool   # Debian, Ubuntu
 ```
 
 ```sh
