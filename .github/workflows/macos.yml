@@ -1,0 +1,94 @@
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# Builds and tests on macOS with the image's Apple Clang: the static Release
+# build with every test, and the shared one, which also shows that a program
+# finds the library there. The compiler follows the image, so its version is
+# printed.
+#
+# A workflow of its own and not a required status check: GitHub's macOS
+# runners can be unavailable for hours, which must neither block a merge nor
+# mark the Build workflow as failed. Nothing stops a merge when a job here
+# fails, so look at the result first.
+#
+# All actions are pinned to commit SHAs, not mutable tags: a moved tag would
+# otherwise run foreign code with this workflow's token. Dependabot keeps the
+# pins current.
+
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  # Not for a change of the documentation only. The check is not required, so
+  # a pull request does not wait for a workflow that was left out.
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - mkdocs.yml
+      - .github/ISSUE_TEMPLATE/**
+  # Weekly, like the Build workflow: a new runner image brings a new compiler.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  macos:
+    name: ${{ matrix.runner }} (apple-clang)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Print the versions
+        run: sw_vers && uname -m && c++ --version && cmake --version
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: apple-clang-${{ matrix.runner }}
+
+      - name: Configure, build and test
+        run: cmake --workflow --preset ci
+
+      - name: Configure, build and test with a shared library
+        run: |
+          cmake --preset shared
+          cmake --build --preset shared
+          ctest --preset shared
+
+      # A log for the reader of this run: no test compares a whole one.
+      - name: Show a crash log
+        run: |
+          cmake --preset dev
+          cmake --build --preset dev
+          status=0
+          build/dev/crash_report/crash_report uncaught-exception "$RUNNER_TEMP/logs" || status=$?
+          cat "$RUNNER_TEMP"/logs/*
+          test "$status" = 1
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always() && env.VCPKG_ROOT != ''
+        uses: ./.github/actions/save-vcpkg
