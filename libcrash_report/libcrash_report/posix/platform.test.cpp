@@ -3,11 +3,16 @@
 #include <libcrash_report/private/report.hpp>
 
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <csignal>
 #include <cstddef>
 #include <cstdlib>
 #include <limits>
+#include <stdexcept>
 #include <string>
+#include <string_view>
+#include <thread>
 
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -47,13 +52,58 @@ void print_crash(const crash_report::details::Crash& crash) {
   }
 }
 
+void print_and_abort(const crash_report::details::Crash& crash) {
+  print_crash(crash);
+  std::abort();
+}
+
+void print_and_throw(const crash_report::details::Crash& crash) {
+  print_crash(crash);
+  throw std::runtime_error("the callback failed");
+}
+
+// Set by the handler of the first crash; the second thread then crashes too.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+std::atomic<bool> handler_runs = false;
+
+void print_after_second_crash(const crash_report::details::Crash& crash) {
+  handler_runs = true;
+  // Time for the second thread to crash while this handler still runs. On a
+  // machine too slow for that, the test passes without testing it.
+  constexpr std::chrono::milliseconds pause(200);
+  std::this_thread::sleep_for(pause);
+  print_crash(crash);
+}
+
+void crash_in_two_threads() {
+  std::thread second([] {
+    while (!handler_runs) {
+      std::this_thread::yield();
+    }
+    static_cast<void>(raise(SIGFPE));
+  });
+  crash_report_test::crash_here();
+  second.join();
+}
+
+std::size_t count(std::string_view text, std::string_view part) {
+  std::size_t found = 0;
+  for (std::size_t at = text.find(part); at != std::string_view::npos;
+       at = text.find(part, at + part.size())) {
+    ++found;
+  }
+  return found;
+}
+
 struct Result {
   int exit_code = -1;
   std::string output;
 };
 
 // Runs crash in a child process with the crash handler installed.
-Result crash_in_child(void (*crash)()) {
+Result crash_in_child(
+    void (*crash)(),
+    crash_report::details::CrashHandler handler = print_crash) {
   std::array<int, 2> ends{};
   if (pipe(ends.data()) != 0) {
     return {};
@@ -64,7 +114,7 @@ Result crash_in_child(void (*crash)()) {
     dup2(write_end, STDOUT_FILENO);
     close(read_end);
     close(write_end);
-    crash_report::details::install_crash_handler(print_crash);
+    crash_report::details::install_crash_handler(handler);
     crash();
     _exit(EXIT_SUCCESS);
   }
@@ -90,15 +140,17 @@ Result crash_in_child(void (*crash)()) {
 
 int main() {
   // What is tested: the posix implementation of the internal platform layer:
-  //   its name, and the crash handler after SIGSEGV and after a stack
-  //   overflow, each in a child process.
+  //   its name, and the crash handler, each time in a child process: after
+  //   SIGSEGV, after a stack overflow, with a callback that aborts or throws,
+  //   and with a second thread that crashes while the handler runs.
   // Success criteria: platform_name() is "posix"; each child exits with 1
   //   and reports SIGSEGV; the trace of the first names the function that
   //   crashed, that of the second the recursive one among its first five
-  //   frames.
+  //   frames; the others report one crash, the first.
   // Why it matters: the function names are what the library is for, and
   //   without a stack of its own the handler would crash itself after a
-  //   stack overflow, leaving no log.
+  //   stack overflow, leaving no log. A second crash must neither start the
+  //   handler again without end nor stop it before the log is written.
   if (crash_report::details::platform_name() != "posix") {
     return 1;
   }
@@ -120,6 +172,21 @@ int main() {
       overflow.output.substr(0, overflow.output.find("[5] "));
   if (top.find("crash_report_test::overflow_stack") == std::string::npos) {
     return 4;
+  }
+  for (const auto handler : {print_and_abort, print_and_throw}) {
+    const Result failed =
+        crash_in_child(crash_report_test::crash_here, handler);
+    if (failed.exit_code != EXIT_FAILURE ||
+        count(failed.output, "Caught ") != 1) {
+      return 5;
+    }
+  }
+  const Result threads =
+      crash_in_child(crash_in_two_threads, print_after_second_crash);
+  if (threads.exit_code != EXIT_FAILURE ||
+      !threads.output.starts_with("Caught SIGSEGV: ") ||
+      count(threads.output, "Caught ") != 1) {
+    return 6;
   }
   return 0;
 }
