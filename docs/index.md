@@ -10,16 +10,13 @@ The workspace follows the template
 packages in the P1204R0 layout (Canonical Project Structure) that build, test
 and install on their own or together.
 
-The documentation has two kinds of page
-([decision record 0002](decisions/0002-docs-structure.md)):
+The template also holds the rules and the reasons for them, each rule with an
+ID: its [specification](https://dirkjink.github.io/cmake-canonical/spec/) and its
+[guide](https://dirkjink.github.io/cmake-canonical/guide/).
 
-- the **[specification](spec/index.md)** states the rules, each with an ID,
-  and [what enforces it](spec/enforcement.md);
-- the **[guide](guide/index.md)** explains them, with reasons, examples and
-  procedures, and leads by task to what to read.
-
-| Other pages | Contents |
+| Page | Contents |
 | --- | --- |
+| [Known limits](known-limits.md) | what the crash handler does not solve, and what was not tested |
 | [Conventions](project/CONVENTION.md) | the most important conventions on one page, each with its rule IDs |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |
 | [Decision 0001: nested workspaces](decisions/0001-nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |

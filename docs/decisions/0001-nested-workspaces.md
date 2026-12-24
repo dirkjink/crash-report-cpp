@@ -1,11 +1,11 @@
 # 0001: Nested workspaces
 
 **Status:** implemented (decided and implemented on 2026-12-18). The rules
-in force are in the specification: [layout](../spec/layout.md#workspaces)
-(LAY-6 to LAY-14), [presets](../spec/presets.md#pre-3) (PRE-2, PRE-3) and
-[dependencies](../spec/dependencies.md#manifests) (DEP-1 to DEP-4); the
-checks are listed in [enforcement](../spec/enforcement.md#layout). The
-[nested workspaces guide](../guide/nested-workspaces.md) explains them,
+in force are in the specification: [layout](https://dirkjink.github.io/cmake-canonical/spec/layout/#workspaces)
+(LAY-6 to LAY-14), [presets](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-3) (PRE-2, PRE-3) and
+[dependencies](https://dirkjink.github.io/cmake-canonical/spec/dependencies/#manifests) (DEP-1 to DEP-4); the
+checks are listed in [enforcement](https://dirkjink.github.io/cmake-canonical/spec/enforcement/#layout). The
+[nested workspaces guide](https://dirkjink.github.io/cmake-canonical/guide/nested-workspaces/) explains them,
 with the limits of the heuristics, backward compatibility and how to
 create a nested workspace. The rules and checks named here (R1 to R8, C1
 to C7, V1) are those of the time; the "Former IDs" sections of the

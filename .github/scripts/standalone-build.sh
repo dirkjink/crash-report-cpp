@@ -48,7 +48,7 @@ case "$libraries" in
 esac
 trees=build/standalone/$libraries
 root=$PWD
-toolchain=${VCPKG_ROOT:?VCPKG_ROOT is not set (docs/guide/vcpkg.md)}/scripts/buildsystems/vcpkg.cmake
+toolchain=${VCPKG_ROOT:?VCPKG_ROOT is not set (https://dirkjink.github.io/cmake-canonical/guide/vcpkg/)}/scripts/buildsystems/vcpkg.cmake
 layout=$(cmake -P "$root/.github/scripts/discover-layout.cmake")
 
 group() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::group::$*"; else echo "== $*"; fi; }

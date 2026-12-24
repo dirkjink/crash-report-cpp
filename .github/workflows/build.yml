@@ -498,13 +498,10 @@ jobs:
       - name: Check the gitlinks
         run: .github/scripts/check-gitlinks.sh
 
-      # The specification's structure and every rule ID cited in the
-      # repository (docs/spec/index.md, "Keeping the structure"); the
-      # self-test first, so a broken checker cannot pass a broken tree.
-      - name: Check the documentation
-        run: |
-          python3 .github/scripts/check-docs.py --self-test
-          python3 .github/scripts/check-docs.py
+      # Lists the pages the docs workflow asserts. The template's check of
+      # rule IDs needs the specification, which stays in the template.
+      - name: Test the page list of the docs site
+        run: python3 .github/scripts/check-docs.py --self-test
 
       # The scripts' own regression tests: the incremental clang-tidy
       # selection, the test-evidence check, the SBOM and the dependency
