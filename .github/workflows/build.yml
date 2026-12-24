@@ -158,11 +158,15 @@ jobs:
   # test, and the shared one, which also shows that a program finds the
   # library there. The compiler follows the image, so its version is printed.
   macos:
-    name: macOS (apple-clang)
+    name: macOS (${{ matrix.runner }}, apple-clang)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -175,7 +179,7 @@ jobs:
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: apple-clang
+          cache-key: apple-clang-${{ matrix.runner }}
 
       - name: Configure, build and test
         run: cmake --workflow --preset ci
