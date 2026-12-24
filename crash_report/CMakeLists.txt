@@ -38,11 +38,16 @@ target_link_libraries(crash_report PRIVATE crash_report_objects)
 
 # CMake strips the build RPATH on install. A relative install RPATH keeps a
 # shared libcrash_report in the same prefix loadable and the install relocatable
-# ($ORIGIN: Linux, at present the only supported platform, TOOL-2).
+# ($ORIGIN, on macOS @loader_path).
+if(APPLE)
+  set(crash_report_origin @loader_path)
+else()
+  set(crash_report_origin $ORIGIN)
+endif()
 file(RELATIVE_PATH crash_report_bin_to_lib
   ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
 set_target_properties(crash_report PROPERTIES
-  INSTALL_RPATH $ORIGIN/${crash_report_bin_to_lib})
+  INSTALL_RPATH ${crash_report_origin}/${crash_report_bin_to_lib})
 
 if(MINGW)
   # addr2line finds an address only if the program is loaded where it was

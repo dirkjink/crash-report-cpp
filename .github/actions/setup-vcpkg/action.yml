@@ -27,7 +27,7 @@
 # cache").
 # Sets VCPKG_ROOT, VCPKG_BINARY_SOURCES, X_VCPKG_REGISTRIES_CACHE and
 # VCPKG_DISABLE_METRICS for the following steps. The repository itself must already be checked out.
-# Linux only, at present the one platform with jobs (TOOL-2).
+# Linux and macOS, the platforms with jobs.
 
 name: Set up vcpkg
 description: vcpkg at the registry baseline, with a binary and a registry cache
@@ -107,7 +107,9 @@ runs:
 
     # The port libbacktrace is built with them. Installed even when the binary
     # cache has the port: whether it fits is known in the configure step only.
+    # Linux only: no other platform uses it (vcpkg.json).
     - name: Install the Autotools
+      if: runner.os == 'Linux'
       shell: bash
       run: '"$GITHUB_WORKSPACE/.github/scripts/apt-install.sh" autoconf autoconf-archive automake libtool'
 

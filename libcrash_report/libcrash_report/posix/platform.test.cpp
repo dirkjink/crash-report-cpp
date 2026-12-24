@@ -1,5 +1,6 @@
 #include <libcrash_report/private/platform.hpp>
 
+#include <libcrash_report/private/platform_config.hpp>
 #include <libcrash_report/private/report.hpp>
 
 #include <array>
@@ -27,6 +28,7 @@ namespace crash_report_test {
   _exit(EXIT_SUCCESS);
 }
 
+#if !LIBCRASH_REPORT_IS(OS_MACOS)
 // The recursion without end is the crash.
 // NOLINTNEXTLINE(misc-no-recursion)
 [[gnu::noinline]] std::size_t overflow_stack(std::size_t depth) {
@@ -37,6 +39,7 @@ namespace crash_report_test {
   }
   return overflow_stack(local + 1) + local;
 }
+#endif
 // NOLINTEND(misc-use-internal-linkage)
 }  // namespace crash_report_test
 
@@ -141,8 +144,9 @@ Result crash_in_child(
 int main() {
   // What is tested: the posix implementation of the internal platform layer:
   //   its name, and the crash handler, each time in a child process: after
-  //   SIGSEGV, after a stack overflow, with a callback that aborts or throws,
-  //   and with a second thread that crashes while the handler runs.
+  //   SIGSEGV, after a stack overflow (not on macOS), with a callback that
+  //   aborts or throws, and with a second thread that crashes while the handler
+  //   runs.
   // Success criteria: platform_name() is "posix"; each child exits with 1
   //   and reports SIGSEGV; the trace of the first names the function that
   //   crashed, that of the second the recursive one among its first five
@@ -160,6 +164,8 @@ int main() {
       fault.output.find("crash_report_test::crash_here") == std::string::npos) {
     return 2;
   }
+#if !LIBCRASH_REPORT_IS(OS_MACOS)
+  // The handler has no stack of its own on macOS (platform.cpp).
   const Result overflow = crash_in_child(
       [] { static_cast<void>(crash_report_test::overflow_stack(0)); });
   if (overflow.exit_code != EXIT_FAILURE ||
@@ -173,6 +179,7 @@ int main() {
   if (top.find("crash_report_test::overflow_stack") == std::string::npos) {
     return 4;
   }
+#endif
   for (const auto handler : {print_and_abort, print_and_throw}) {
     const Result failed =
         crash_in_child(crash_report_test::crash_here, handler);

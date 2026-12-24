@@ -154,6 +154,53 @@ jobs:
         if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
+  # macOS with the image's Apple Clang: the static Release build with every
+  # test, and the shared one, which also shows that a program finds the
+  # library there. The compiler follows the image, so its version is printed.
+  macos:
+    name: macOS (apple-clang)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Print the versions
+        run: sw_vers && uname -m && c++ --version && cmake --version
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: apple-clang
+
+      - name: Configure, build and test
+        run: cmake --workflow --preset ci
+
+      - name: Configure, build and test with a shared library
+        run: |
+          cmake --preset shared
+          cmake --build --preset shared
+          ctest --preset shared
+
+      # A log for the reader of this run: no test compares a whole one.
+      - name: Show a crash log
+        run: |
+          cmake --preset dev
+          cmake --build --preset dev
+          status=0
+          build/dev/crash_report/crash_report uncaught-exception "$RUNNER_TEMP/logs" || status=$?
+          cat "$RUNNER_TEMP"/logs/*
+          test "$status" = 1
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always() && env.VCPKG_ROOT != ''
+        uses: ./.github/actions/save-vcpkg
+
   # The other presets (docs/guide/quality.md, "Running the checks
   # locally"), with GCC 13, the compiler of the reference jobs. "multi",
   # "shared" and "asan" are configured with warnings as errors first (rule
@@ -598,6 +645,7 @@ jobs:
       - discover
       - layout
       - linux
+      - macos
       - presets
       - platforms
       - standalone
