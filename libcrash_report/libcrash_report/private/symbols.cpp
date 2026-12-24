@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <cxxabi.h>
 
@@ -58,5 +59,20 @@ std::string_view clean_location(std::string_view tool_output) {
     return {};
   }
   return text.substr(0, text.find(" at ??:"));
+}
+
+std::vector<std::string> read_locations(std::string_view tool_output,
+                                        std::size_t count) {
+  std::vector<std::string> locations;
+  while (!tool_output.empty()) {
+    const std::size_t end = tool_output.find('\n');
+    locations.push_back(demangle(clean_location(tool_output.substr(0, end))));
+    tool_output.remove_prefix(end == std::string_view::npos ? tool_output.size()
+                                                            : end + 1);
+  }
+  if (locations.size() != count) {
+    locations.clear();
+  }
+  return locations;
 }
 }  // namespace crash_report::details

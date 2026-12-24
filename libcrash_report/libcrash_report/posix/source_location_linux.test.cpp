@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <source_location>
 #include <string>
+#include <vector>
 
 namespace crash_report_test {
 namespace {
@@ -18,10 +19,10 @@ int main() {
   //   a function in an unnamed namespace and for an address without code.
   // Success criteria: the first gives the full name with scopes and
   //   parameters, the file without its directory and the line; the second
-  //   gives an empty text.
+  //   gives an empty text. The order is that of the addresses.
   // Why it matters: file and line are what the reader of a crash log looks
   //   for; an unknown address must lead to the fallback, not to a wrong name.
-  using crash_report::details::find_source_location;
+  using crash_report::details::find_source_locations;
   int (*volatile const function)(int) = crash_report_test::hidden;
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto address = reinterpret_cast<std::uintptr_t>(function);
@@ -29,11 +30,9 @@ int main() {
       "crash_report_test::(anonymous namespace)::hidden(int) at "
       "source_location_linux.test.cpp:" +
       std::to_string(crash_report_test::hidden_line);
-  if (find_source_location(address) != expected) {
+  if (find_source_locations({address, 1}) !=
+      std::vector<std::string>{expected, ""}) {
     return 1;
   }
-  if (!find_source_location(1).empty()) {
-    return 2;
-  }
-  return function(1) == 2 ? 0 : 3;
+  return function(1) == 2 ? 0 : 2;
 }

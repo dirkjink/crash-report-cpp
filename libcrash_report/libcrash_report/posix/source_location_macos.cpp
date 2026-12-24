@@ -1,6 +1,7 @@
 #include <libcrash_report/private/source_location.hpp>
 #include <libcrash_report/private/symbols.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cstddef>
@@ -9,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <crt_externs.h>
@@ -24,7 +26,7 @@
 namespace crash_report::details {
 namespace {
 // The environment of the program, but with messages in English, which
-// clean_location() reads.
+// read_locations() reads.
 std::vector<char*> tool_environment(std::string& locale) {
   char* const* variable = *_NSGetEnviron();
   std::vector<char*> result;
@@ -150,22 +152,59 @@ std::optional<std::string> run(std::vector<std::string> command) {
   close(read_end);
   return output;
 }
+
+struct Module {
+  const char* file = nullptr;
+  const void* base = nullptr;
+  // Which of the addresses are in the module.
+  std::vector<std::size_t> positions;
+};
+
+std::vector<Module> group_by_module(
+    const std::vector<std::uintptr_t>& addresses) {
+  std::vector<Module> modules;
+  for (std::size_t i = 0; i < addresses.size(); ++i) {
+    // dladdr() asks for a pointer, the unwinder gives a number.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
+    const void* const pointer = reinterpret_cast<const void*>(addresses[i]);
+    Dl_info info{};
+    if (dladdr(pointer, &info) == 0 || info.dli_fname == nullptr) {
+      continue;
+    }
+    auto module = std::ranges::find(modules, info.dli_fbase, &Module::base);
+    if (module == modules.end()) {
+      module = modules.insert(
+          module,
+          {.file = info.dli_fname, .base = info.dli_fbase, .positions = {}});
+    }
+    module->positions.push_back(i);
+  }
+  return modules;
+}
 }  // namespace
 
 // macOS keeps the debug information apart from the program, where atos finds
-// it.
-std::string find_source_location(std::uintptr_t address) {
-  // dladdr() asks for a pointer, the unwinder gives a number.
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
-  const void* const pointer = reinterpret_cast<const void*>(address);
-  Dl_info module{};
-  if (dladdr(pointer, &module) == 0 || module.dli_fname == nullptr) {
-    return {};
+// it. Once per module, not per address: a start took up to a second in CI, and
+// the handler has 60.
+std::vector<std::string> find_source_locations(
+    const std::vector<std::uintptr_t>& addresses) {
+  std::vector<std::string> locations(addresses.size());
+  for (const Module& module : group_by_module(addresses)) {
+    std::vector<std::string> command{"atos", "-o", module.file, "-l",
+                                     std::format("{}", module.base)};
+    for (const std::size_t position : module.positions) {
+      command.push_back(std::format("{:#x}", addresses[position]));
+    }
+    const auto output = run(std::move(command));
+    if (!output) {
+      continue;
+    }
+    std::vector<std::string> found =
+        read_locations(*output, module.positions.size());
+    for (std::size_t i = 0; i < found.size(); ++i) {
+      locations[module.positions[i]] = std::move(found[i]);
+    }
   }
-  const auto output =
-      run({"atos", "-o", module.dli_fname, "-l",
-           std::format("{}", static_cast<const void*>(module.dli_fbase)),
-           std::format("{}", pointer)});
-  return output ? demangle(clean_location(*output)) : std::string();
+  return locations;
 }
 }  // namespace crash_report::details
