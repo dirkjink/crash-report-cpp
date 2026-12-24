@@ -30,7 +30,7 @@ time for a fix before you disclose the vulnerability.
   SBOM (SPDX 2.3) of the workspace and its shipped vcpkg dependencies and
   fails when one of them is affected by an advisory known to
   [OSV](https://osv.dev/), on every change and weekly. The SBOM is attached
-  to every run as an artifact (`docs/guide/vcpkg.md`, "The SBOM" and
+  to every run as an artifact ([guide](https://dirkjink.github.io/cmake-canonical/guide/vcpkg/), "The SBOM" and
   "Vulnerability scan"). Dependabot proposes updates of the vcpkg registry baseline, the
   SHA-pinned actions and the hash-pinned Python tools
   (`.github/dependabot.yml`), and opens a security update as soon as an
@@ -54,9 +54,9 @@ time for a fix before you disclose the vulnerability.
   (`*.intoto.jsonl`), verifiable with
   [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). The
   source archive is reproducible, so the provenance holds for every rebuilt
-  copy (`docs/guide/releasing.md`).
+  copy ([guide](https://dirkjink.github.io/cmake-canonical/guide/releasing/)).
 - **Code that processes outside data is fuzzed.** Such code gets a libFuzzer
-  target with its invariants (`docs/spec/testing.md`, TEST-8). The Fuzz workflow
+  target with its invariants ([TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8)). The Fuzz workflow
   explores every target nightly with AddressSanitizer and
   UndefinedBehaviorSanitizer; every test run with static libraries
   replays the checked-in corpus and findings, and fails without them.

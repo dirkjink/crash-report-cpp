@@ -5,16 +5,16 @@ the job "Build" of the Build workflow, which passes only if every job of
 that workflow passes, apart from the dependency scan, and the jobs "Build
 site" and "Build site (MkDocs)" of the Docs workflow.
 
-**The rules** are in the specification, each with an ID and what enforces
-it: [docs/spec/](docs/spec/index.md). Cite a rule by its ID (`CODE-9`),
-not by a section title. The most important ones on one page:
-[CONVENTION.md](CONVENTION.md). The rules for the code are in
-[docs/spec/code.md](docs/spec/code.md) and
-[docs/spec/quality.md](docs/spec/quality.md).
+**The rules** are those of the template
+[cmake-canonical](https://github.com/dirkjink/cmake-canonical), summed up in
+[CONVENTION.md](CONVENTION.md). Its [specification](https://dirkjink.github.io/cmake-canonical/spec/)
+states them, each with an ID; cite a rule by its ID (`CODE-9`), not by a
+section title.
 
-**The reasons and procedures** are in the guide, by task:
-[docs/guide/](docs/guide/index.md). Adding a source file, a directory or a
-package: [docs/guide/adding-a-package.md](docs/guide/adding-a-package.md).
+**The reasons and procedures** are in the template's
+[guide](https://dirkjink.github.io/cmake-canonical/guide/), by task. Adding a
+source file, a directory or a package:
+[adding code](https://dirkjink.github.io/cmake-canonical/guide/adding-a-package/).
 
 **Before a pull request**, run at least:
 
@@ -26,8 +26,8 @@ codespell
 ```
 
 The pull request template lists what a reviewer checks. Every new test
-carries a rationale block ([TEST-7](docs/spec/testing.md#test-7)); a rule
-that a change sets up or moves goes into the specification, and
-everywhere else cites its ID.
+carries a rationale block
+([TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7)). A new or
+changed rule goes into the template, not into this repository.
 
 **Security problems** are not reported as issues: [SECURITY.md](SECURITY.md).

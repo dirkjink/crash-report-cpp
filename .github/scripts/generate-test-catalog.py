@@ -289,7 +289,7 @@ def extract_rationales():
     if problems:
         sys.exit(
             "error: tests whose rationale block is missing or breaks the shape of"
-            " rule TEST-7 of docs/spec/testing.md (the three labels, in order, then a bare `//`"
+            " rule TEST-7, https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7 (the three labels, in order, then a bare `//`"
             " line before any stage line):\n  " + "\n  ".join(problems)
         )
     return by_name, by_source
@@ -382,7 +382,7 @@ def main() -> None:
         by_package[key].append((name, status, seconds, rationale, source))
     if missing:
         sys.exit(
-            "error: tests without a rationale block (docs/spec/testing.md, TEST-7):\n  "
+            "error: tests without a rationale block (TEST-7, https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7):\n  "
             + "\n  ".join(missing)
         )
 
@@ -399,7 +399,7 @@ def main() -> None:
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
         " (preset `docs`). How the rationale blocks are written:"
-        " [TEST-7](../spec/testing.md#test-7)."
+        " [TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7)."
         f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
     )
     out.append("")

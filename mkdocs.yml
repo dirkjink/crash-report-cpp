@@ -45,19 +45,17 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.superfences
-  # Explicit heading anchors: a rule heading "### <ID>: <title> {#<id>}"
-  # keeps its link when its title changes (docs/spec/index.md, "Rule
-  # format").
+  # Explicit heading anchors ({#<id>}): a link stays when the title changes.
   - attr_list
   # Collapsible rationale blocks on the generated test-evidence page.
   - pymdownx.details
 
 nav:
-  # Start, Specification, Guide, Decisions, Evidence: the structure of
-  # docs/decisions/0002-docs-structure.md, D6. The Docs workflow asserts
+  # Start, Template, Decisions, Evidence. The Docs workflow asserts
   # every page listed here (.github/scripts/check-docs.py --nav-pages).
   - Start:
       - Overview: index.md
+      - Known limits: known-limits.md
       # SECURITY.md stays in the
       # repository root, where GitHub expects it, and CONVENTION.md beside it.
       # .github/scripts/generate-doc-pages.py copies them to docs/project/ with
@@ -66,39 +64,10 @@ nav:
       # guard against a hand-maintained, drifting copy).
       - Conventions: project/CONVENTION.md
       - Security policy: project/SECURITY.md
-  - Specification:
-      - Overview: spec/index.md
-      - Layout: spec/layout.md
-      - CMake: spec/cmake.md
-      - Presets: spec/presets.md
-      - Testing: spec/testing.md
-      - Dependencies: spec/dependencies.md
-      - Code: spec/code.md
-      - Platform code: spec/platform.md
-      - Quality: spec/quality.md
-      - Release: spec/release.md
-      - Toolset: spec/toolset.md
-      - Repository: spec/repository.md
-      - Enforcement: spec/enforcement.md
-  - Guide:
-      - Overview: guide/index.md
-      - The structure explained: guide/structure.md
-      - Nested workspaces: guide/nested-workspaces.md
-      - Adding code: guide/adding-a-package.md
-      - Generated sources: guide/generated-sources.md
-      - Testing: guide/testing.md
-      - IDEs: guide/ides.md
-      - External dependencies: guide/dependencies.md
-      - Git submodules: guide/submodules.md
-      - vcpkg: guide/vcpkg.md
-      - Overlay ports: guide/overlay-ports.md
-      - Code conventions: guide/code.md
-      - Platform code: guide/platform.md
-      - Quality checks: guide/quality.md
-      - Releasing: guide/releasing.md
-      - Maintenance: guide/maintenance.md
-      - The repository explained: guide/repository.md
-      - Known limits: guide/known-limits.md
+  # The rules and their reasons are the template's; no copy is kept here.
+  - Template:
+      - Specification: https://dirkjink.github.io/cmake-canonical/spec/
+      - Guide: https://dirkjink.github.io/cmake-canonical/guide/
   # Decision records keep the reasons of a choice at the time it was made
   # (decision record 0002, D4).
   - Decisions:

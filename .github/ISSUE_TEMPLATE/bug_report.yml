@@ -29,6 +29,6 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: "Operating system, compiler and CMake versions, generator (docs/spec/toolset.md lists the tested ones)."
+      description: "Operating system, compiler and CMake versions, generator."
     validations:
       required: false

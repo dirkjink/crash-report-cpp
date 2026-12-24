@@ -34,7 +34,7 @@ if [ $# -gt 1 ]; then
   exit 2
 fi
 trees=${1:-build/platforms}
-: "${VCPKG_ROOT:?VCPKG_ROOT is not set (docs/guide/vcpkg.md)}"
+: "${VCPKG_ROOT:?VCPKG_ROOT is not set (https://dirkjink.github.io/cmake-canonical/guide/vcpkg/)}"
 invalid=not-a-platform
 
 group() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::group::$*"; else echo "== $*"; fi; }
@@ -92,7 +92,7 @@ for row in "${switches[@]}"; do
 done
 
 if [ "$failures" -gt 0 ]; then
-  echo "platforms: $failures finding(s); the rules: docs/spec/platform.md" >&2
+  echo "platforms: $failures finding(s); the rules: https://dirkjink.github.io/cmake-canonical/spec/platform/" >&2
   exit 1
 fi
 echo "platforms: ok (${#switches[@]} switch(es))"

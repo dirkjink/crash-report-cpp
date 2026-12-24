@@ -96,7 +96,7 @@ it needs with it.
 The handler allocates memory and starts a program, which POSIX does not allow
 in a signal handler. After a crash inside `malloc()` it can block; it then
 ends the program after 60 seconds, without a log. This and more:
-[known limits](docs/guide/known-limits.md).
+[known limits](docs/known-limits.md).
 
 ## Coming from asmCrashReport
 
@@ -127,21 +127,21 @@ crash-report-cpp/
 ├── CONVENTION.md             # the most important conventions on one page
 ├── CONTRIBUTING.md           # how to contribute
 ├── SECURITY.md               # how to report a vulnerability
-├── docs/                     # specification, guide, decision records
+├── docs/                     # known limits, decision records
 ├── libcrash_report/          # the library
 ├── crash_report/             # the example program
 └── build/                    # everything a build creates; ignored
 ```
 
 ```sh
-export VCPKG_ROOT=~/vcpkg                            # setup: docs/guide/vcpkg.md
+export VCPKG_ROOT=~/vcpkg                            # where vcpkg is installed
 cmake --workflow --preset ci                         # static, Release, -Werror, all tests
 cmake --preset tidy && cmake --build --preset tidy   # clang-tidy, findings are errors
 ```
 
 Every other check, and how to run it locally:
-[docs/guide/quality.md](docs/guide/quality.md#locally). The rules are in the
-[specification](docs/spec/index.md), their reasons in the
-[guide](docs/guide/index.md). The docs site, with the test evidence, the
+[quality checks explained](https://dirkjink.github.io/cmake-canonical/guide/quality/#locally).
+The conventions are those of the template; [CONVENTION.md](CONVENTION.md) sums
+them up and links to the full text. The docs site, with the test evidence, the
 coverage report and the API reference, is published at
 <https://dirkjink.github.io/crash-report-cpp/>.
