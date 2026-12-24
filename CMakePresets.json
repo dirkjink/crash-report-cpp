@@ -16,7 +16,8 @@
         "docs-policy"
       ],
       "cacheVariables": {
-        "LIBCRASH_REPORT_BUILD_API_DOCS": "ON"
+        "LIBCRASH_REPORT_BUILD_API_DOCS": "ON",
+        "LIBCRASH_REPORT_COVERAGE": "ON"
       }
     },
     {

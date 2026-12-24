@@ -10,6 +10,12 @@ if(APPLE)
 else()
   target_sources(libcrash_report PRIVATE source_location_linux.cpp)
 endif()
+if(LIBCRASH_REPORT_COVERAGE)
+  # For every program that links the library: the calls are in the library and
+  # in the tests.
+  target_sources(libcrash_report PRIVATE coverage_exit.cpp)
+  target_link_options(libcrash_report INTERFACE LINKER:--wrap=_exit)
+endif()
 # dladdr(): in libdl before glibc 2.34, nothing to link since.
 target_link_libraries(libcrash_report PRIVATE ${CMAKE_DL_LIBS})
 libcrash_report_add_unit_test(platform.test.cpp)
