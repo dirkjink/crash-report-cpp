@@ -5,7 +5,19 @@ target_sources(libcrash_report PRIVATE
   platform.cpp
   signal_code.cpp
   stack_trace.cpp)
-# dladdr() and dladdr1(): in libdl before glibc 2.34, nothing to link since.
+if(APPLE)
+  target_sources(libcrash_report PRIVATE source_location_macos.cpp)
+else()
+  target_sources(libcrash_report PRIVATE source_location_linux.cpp)
+endif()
+# dladdr(): in libdl before glibc 2.34, nothing to link since.
 target_link_libraries(libcrash_report PRIVATE ${CMAKE_DL_LIBS})
 libcrash_report_add_unit_test(platform.test.cpp)
 libcrash_report_add_unit_test(signal_code.test.cpp)
+if(NOT APPLE)
+  libcrash_report_add_unit_test(source_location_linux.test.cpp)
+  if(TARGET libcrash_report.posix.source_location_linux.test)
+    # The test expects a file and a line, in every configuration.
+    target_compile_options(libcrash_report.posix.source_location_linux.test PRIVATE -g)
+  endif()
+endif()

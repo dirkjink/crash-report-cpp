@@ -83,8 +83,8 @@ extern "C" [[noreturn]] void handle_signal(int signal, siginfo_t* info,
 
 // After a stack overflow, the handler needs a stack of its own.
 void use_alternate_stack() {
-  // SIGSTKSZ is too small for the handler, which starts programs and
-  // allocates.
+  // SIGSTKSZ is too small for the handler, which reads debug
+  // information and allocates.
   constexpr std::size_t stack_size = std::size_t{256} * 1024;
   // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
   static std::array<std::byte, stack_size> stack;

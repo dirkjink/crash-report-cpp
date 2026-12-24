@@ -4,5 +4,11 @@
   "version-semver": "0.1.0",
   "description": "Writes a stack trace to a log file when a C++ program crashes",
   "homepage": "https://github.com/dirkjink/crash-report-cpp",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "libbacktrace",
+      "platform": "linux"
+    }
+  ]
 }

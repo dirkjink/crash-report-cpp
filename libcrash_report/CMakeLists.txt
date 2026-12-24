@@ -98,6 +98,7 @@ target_sources(libcrash_report
       libcrash_report/private/report.hpp
       libcrash_report/private/signal_code.hpp
       libcrash_report/private/signal_text.hpp
+      libcrash_report/private/source_location.hpp
       libcrash_report/private/stack_trace.hpp
       libcrash_report/private/symbols.hpp
       libcrash_report/private/user_dirs.hpp)
@@ -196,6 +197,25 @@ else()
                       "${libcrash_report_platforms} for this target, not '${LIBCRASH_REPORT_PLATFORM}'")
 endif()
 add_subdirectory(libcrash_report/${libcrash_report_platform})
+
+# --- Dependencies -----------------------------------------------------------------
+# On Linux, libbacktrace reads the debug information. It is linked here, not
+# in posix/, because find_package() defines its target for this directory only.
+# The name is vcpkg's: libbacktrace itself has no CMake package.
+set(libcrash_report_dependencies "")
+if(libcrash_report_platform STREQUAL "posix" AND NOT APPLE)
+  if(NOT TARGET unofficial::libbacktrace::libbacktrace)
+    find_package(unofficial-libbacktrace CONFIG REQUIRED)
+  endif()
+  target_link_libraries(libcrash_report PRIVATE unofficial::libbacktrace::libbacktrace)
+  if(libcrash_report_type STREQUAL "STATIC_LIBRARY")
+    # Private, but whoever links the static library links it too.
+    set(libcrash_report_dependencies "find_dependency(unofficial-libbacktrace CONFIG)")
+  else()
+    # Not part of our ABI: a program may link a libbacktrace of its own.
+    target_link_options(libcrash_report PRIVATE LINKER:--exclude-libs,libbacktrace.a)
+  endif()
+endif()
 
 # --- Platform configuration ---------------------------------------------------------
 # libcrash_report/private/platform_config.hpp is the one file that tests the
