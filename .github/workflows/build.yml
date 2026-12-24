@@ -12,9 +12,9 @@
 # the build is reproducible and that every test carries a well-formed
 # rationale block. Packages and nested workspaces come from the layout
 # discovery (.github/scripts/discover-layout.cmake), never from a list
-# here. The dependency scan runs alongside, outside the required check.
-# The job "Build" summarizes all of them and is the required status check
-# for "main". A pull request that changes only documentation skips the jobs
+# here. The dependency scan and the macOS jobs run alongside, outside the
+# required check. The job "Build" summarizes all others and is the required
+# status check for "main". A pull request that changes only documentation skips the jobs
 # that build, test or scan the code (job "Changes"); in a pull request "tidy"
 # analyzes only the files the change can affect
 # (.github/scripts/tidy-changed.py), a push to main and the scheduled run
@@ -157,6 +157,9 @@ jobs:
   # macOS with the image's Apple Clang: the static Release build with every
   # test, and the shared one, which also shows that a program finds the
   # library there. The compiler follows the image, so its version is printed.
+  # Outside the required check: GitHub's macOS runners can be unavailable for
+  # hours, which must not block a merge. A failure still marks the run as
+  # failed, so look at it before merging.
   macos:
     name: macOS (${{ matrix.runner }}, apple-clang)
     needs: changes
@@ -635,8 +638,9 @@ jobs:
       - name: Check the rationale blocks
         run: python3 .github/scripts/generate-test-catalog.py --check
 
-  # The required status check for "main": succeeds only if every job above
-  # succeeded (a skipped or canceled one fails it too). For a pull request
+  # The required status check for "main": succeeds only if every job in "needs"
+  # succeeded (a skipped or canceled one fails it too). "macos" and the
+  # dependency scan are not among them. For a pull request
   # that changes only documentation, the jobs that "changes" leaves out count
   # as passed when skipped; the discovery, the layout check, the formatting
   # and spelling check and the rationale check must still pass. "workspace"
@@ -649,7 +653,6 @@ jobs:
       - discover
       - layout
       - linux
-      - macos
       - presets
       - platforms
       - standalone
