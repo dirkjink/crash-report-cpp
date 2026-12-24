@@ -321,9 +321,10 @@ if(libcrash_report_unit_tests AND NOT MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "^(
   # Success criteria: each known target compiles with the flags of its
   #   operating system and compiler, checked by a static_assert, and Android
   #   and iOS stop with "unsupported operating system".
-  # Why it matters: CI builds on Linux only at present (TOOL-2); this is the
-  #   one check that the macOS and Windows branches name their targets,
-  #   from the macros Clang predefines for them (PLAT-6).
+  # Why it matters: the required CI jobs build on Linux only (TOOL-2), and
+  #   none builds on Windows; this is the one check in them that the macOS
+  #   and Windows branches name their targets, from the macros Clang
+  #   predefines for them (PLAT-6).
   add_test(NAME libcrash_report.private.platform_config.targets
     COMMAND ${CMAKE_COMMAND}
       -DCOMPILER=${CMAKE_CXX_COMPILER} -DINCLUDE_DIR=${PROJECT_SOURCE_DIR}

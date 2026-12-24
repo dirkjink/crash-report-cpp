@@ -1,6 +1,8 @@
 # 0006: No Qt, and platforms that CI does not build
 
-**Status:** accepted and implemented on 2026-12-24.
+**Status:** accepted and implemented on 2026-12-24. Since the same day, a
+workflow of its own builds and tests on macOS (`.github/workflows/macos.yml`);
+where this record calls macOS not tested, it describes the state before.
 
 ## Context
 

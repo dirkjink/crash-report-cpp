@@ -3,7 +3,9 @@
 Changes come as pull requests against `main`. The required checks are
 the job "Build" of the Build workflow, which passes only if every job of
 that workflow passes, apart from the dependency scan, and the jobs "Build
-site" and "Build site (MkDocs)" of the Docs workflow.
+site" and "Build site (MkDocs)" of the Docs workflow. The macOS workflow is
+not required, because GitHub's macOS runners can be unavailable for hours:
+look at its result before merging.
 
 **The rules** are those of the template
 [cmake-canonical](https://github.com/dirkjink/cmake-canonical), summed up in

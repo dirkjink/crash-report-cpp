@@ -28,9 +28,9 @@
   (LIBCRASH_REPORT_CAT(LIBCRASH_REPORT_FLAG_, flag)())
 
 // Operating system: exactly one flag is true. Linux is the preferred
-// platform and the only one supported at present (rule TOOL-2); macOS and
-// Windows are recognized so that a project that adds them finds their flags
-// here, tested by compiling for them (PLAT-6).
+// platform (rule TOOL-2), macOS is tested in a workflow of its own, and
+// Windows is recognized but not run anywhere; the flags of all three are
+// tested by compiling for them (PLAT-6).
 // - Windows: _WIN32, for 32 and 64 bits, MSVC, clang-cl and MinGW alike.
 // - macOS: __APPLE__ and __MACH__ also hold for iOS, tvOS and watchOS; the
 //   deployment target macro of GCC and Clang is set for macOS only, so no SDK
