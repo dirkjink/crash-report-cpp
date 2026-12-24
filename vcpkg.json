@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "crash-report-cpp",
+  "version-semver": "0.1.0",
+  "description": "Writes a stack trace to a log file when a C++ program crashes",
+  "homepage": "https://github.com/dirkjink/crash-report-cpp",
+  "license": "MIT"
+}
