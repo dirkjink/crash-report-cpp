@@ -1,6 +1,7 @@
 # 0007: libbacktrace instead of addr2line on Linux
 
-**Status:** accepted and implemented on 2026-12-24.
+**Status:** accepted and implemented on 2026-12-24. macOS has been tested in
+CI since the same day, with `atos`.
 
 ## Context
 
