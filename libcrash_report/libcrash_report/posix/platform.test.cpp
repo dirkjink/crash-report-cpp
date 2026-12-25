@@ -28,6 +28,21 @@ namespace crash_report_test {
   _exit(EXIT_SUCCESS);
 }
 
+// The recursion makes the stack deeper than a log shows.
+// NOLINTNEXTLINE(misc-no-recursion)
+[[gnu::noinline]] std::size_t crash_at_depth(std::size_t depth) {
+  // volatile: the compiler must not make this a loop.
+  const volatile std::size_t local = depth;
+  // Through a pointer: seeing that crash_here() never returns, GCC would warn
+  // about a recursion without end.
+  void (*const volatile crash)() = crash_here;
+  if (local == 0) {
+    crash();
+    return 0;
+  }
+  return crash_at_depth(local - 1) + local;
+}
+
 #if !LIBCRASH_REPORT_IS(OS_MACOS)
 // The recursion without end is the crash.
 // NOLINTNEXTLINE(misc-no-recursion)
@@ -144,14 +159,16 @@ Result crash_in_child(
 int main() {
   // What is tested: the posix implementation of the internal platform layer:
   //   its name, and the crash handler, each time in a child process: after
-  //   SIGSEGV, after a stack overflow (not on macOS), with a callback that
-  //   aborts or throws, and with a second thread that crashes while the handler
-  //   runs.
+  //   SIGSEGV, on a deep stack, after a stack overflow (not on macOS), with a
+  //   callback that aborts or throws, and with a second thread that crashes
+  //   while the handler runs.
   // Success criteria: platform_name() is "posix"; each child exits with 1
   //   and reports SIGSEGV; the trace of the first names the function that
-  //   crashed, that of the second the recursive one among its first five
-  //   frames; the others report one crash, the first.
-  // Why it matters: the function names are what the library is for, and
+  //   crashed; that of the second has 64 frames, first the function that
+  //   crashed, last the recursive one; that of the overflow has the recursive
+  //   one among its first five frames; the others report one crash, the first.
+  // Why it matters: the function names are what the library is for; a deep
+  //   stack must not take the handler longer than its 60 seconds, and
   //   without a stack of its own the handler would crash itself after a
   //   stack overflow, leaving no log. A second crash must neither start the
   //   handler again without end nor stop it before the log is written.
@@ -163,6 +180,21 @@ int main() {
       !fault.output.starts_with("Caught SIGSEGV: ") ||
       fault.output.find("crash_report_test::crash_here") == std::string::npos) {
     return 2;
+  }
+  const Result deep = crash_in_child([] {
+    constexpr std::size_t depth = 100;
+    static_cast<void>(crash_report_test::crash_at_depth(depth));
+  });
+  const std::size_t last = deep.output.find("\n[63] ");
+  if (deep.exit_code != EXIT_FAILURE || last == std::string::npos ||
+      count(deep.output, "\n[") != 64) {
+    return 7;
+  }
+  if (deep.output.find("crash_report_test::crash_here") >
+          deep.output.find("crash_report_test::crash_at_depth") ||
+      deep.output.find("crash_report_test::crash_at_depth", last) ==
+          std::string::npos) {
+    return 8;
   }
 #if !LIBCRASH_REPORT_IS(OS_MACOS)
   // The handler has no stack of its own on macOS (platform.cpp).

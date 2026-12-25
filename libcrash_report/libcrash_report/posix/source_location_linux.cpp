@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <format>
 #include <string>
+#include <vector>
 
 #include <backtrace-supported.h>
 #include <backtrace.h>
@@ -56,7 +57,6 @@ void set_symbol(void* data, std::uintptr_t /*address*/, const char* name,
 // What libbacktrace does not find stays empty; the caller has a fallback.
 void ignore_error(void* /*data*/, const char* /*message*/,
                   int /*number*/) noexcept {}
-}  // namespace
 
 std::string find_source_location(std::uintptr_t address) {
   // libbacktrace never frees its state, so there is one. It reads the debug
@@ -89,5 +89,16 @@ std::string find_source_location(std::uintptr_t address) {
         location.line);
   }
   return result;
+}
+}  // namespace
+
+std::vector<std::string> find_source_locations(
+    const std::vector<std::uintptr_t>& addresses) {
+  std::vector<std::string> locations;
+  locations.reserve(addresses.size());
+  for (const std::uintptr_t address : addresses) {
+    locations.push_back(find_source_location(address));
+  }
+  return locations;
 }
 }  // namespace crash_report::details

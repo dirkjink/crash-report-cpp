@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -19,8 +18,8 @@ struct StackFrame {
 // with the function the signal interrupted.
 std::vector<StackFrame> capture_stack();
 
-// "[<number>] 0x<address> <function> at <file>:<line>". Without debug
-// information (on macOS also without atos), the function or the offset in its
-// module.
-std::string describe_frame(std::size_t number, const StackFrame& frame);
+// One line for each frame: "[<number>] 0x<address> <function> at
+// <file>:<line>". Without debug information (on macOS also without atos), the
+// function or the offset in its module.
+std::vector<std::string> describe_stack(const std::vector<StackFrame>& frames);
 }  // namespace crash_report::details

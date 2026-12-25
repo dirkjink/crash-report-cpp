@@ -66,11 +66,8 @@ extern "C" [[noreturn]] void handle_signal(int signal, siginfo_t* info,
   ::signal(SIGALRM, SIG_DFL);
   alarm(longest_seconds);
   try {
-    Crash crash{.reason = describe_signal_code(signal, info->si_code),
-                .frames = {}};
-    for (const StackFrame& frame : capture_stack()) {
-      crash.frames.push_back(describe_frame(crash.frames.size(), frame));
-    }
+    const Crash crash{.reason = describe_signal_code(signal, info->si_code),
+                      .frames = describe_stack(capture_stack())};
     // The handler may wait for the user, who gets all the time.
     alarm(0);
     crash_handler.load()(crash);

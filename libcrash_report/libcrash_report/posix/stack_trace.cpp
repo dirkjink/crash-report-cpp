@@ -43,10 +43,8 @@ _Unwind_Reason_Code add_frame(_Unwind_Context* context, void* argument) {
   return _URC_NO_REASON;
 }
 
-std::string locate(std::uintptr_t address) {
-  if (std::string location = find_source_location(address); !location.empty()) {
-    return location;
-  }
+// What the dynamic linker knows about an address without a source location.
+std::string locate_in_module(std::uintptr_t address) {
   // dladdr() asks for a pointer, the unwinder gives a number.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
   const void* const pointer = reinterpret_cast<const void*>(address);
@@ -72,12 +70,25 @@ std::vector<StackFrame> capture_stack() {
   return trace.frames;
 }
 
-std::string describe_frame(std::size_t number, const StackFrame& frame) {
-  // A return address may already belong to the next line, or to the next
-  // function after a call that does not return: the call is before it.
-  const std::uintptr_t instruction =
-      frame.interrupted ? frame.address : frame.address - 1;
-  return std::format("[{}] {:#018x} {}", number, frame.address,
-                     locate(instruction));
+std::vector<std::string> describe_stack(const std::vector<StackFrame>& frames) {
+  std::vector<std::uintptr_t> instructions;
+  instructions.reserve(frames.size());
+  for (const StackFrame& frame : frames) {
+    // A return address may already belong to the next line, or to the next
+    // function after a call that does not return: the call is before it.
+    instructions.push_back(frame.interrupted ? frame.address
+                                             : frame.address - 1);
+  }
+  const std::vector<std::string> locations =
+      find_source_locations(instructions);
+  std::vector<std::string> lines;
+  lines.reserve(frames.size());
+  for (std::size_t i = 0; i < frames.size(); ++i) {
+    lines.push_back(std::format("[{}] {:#018x} {}", i, frames[i].address,
+                                locations[i].empty()
+                                    ? locate_in_module(instructions[i])
+                                    : locations[i]));
+  }
+  return lines;
 }
 }  // namespace crash_report::details
