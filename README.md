@@ -83,7 +83,7 @@ crashes in the way `<kind>` names, such as `divide-by-zero` or
 | Platform | State | Needs at run time |
 | --- | --- | --- |
 | Linux | supported, tested in CI | nothing |
-| macOS | tested in CI on macOS 15 (Intel); not required for a merge | `atos` (Xcode command line tools) |
+| macOS | tested in CI on macOS 15 (Intel) and 26 (ARM); not required for a merge | `atos` (Xcode command line tools) |
 | Windows (MinGW) | not tested; compiled once by hand with MinGW-w64 GCC 13 | `tools\addr2line.exe` next to the program |
 | others | the fallback `generic`: a log without a stack trace | nothing |
 

@@ -21,11 +21,12 @@ says how the code for the others is kept.
 | Platform | Architecture | Tested | Notes |
 | --- | --- | --- | --- |
 | Ubuntu 24.04 LTS | x86-64 | runner image `ubuntu-24.04`, 20261129.29.1 | The reference platform; every required check runs here |
-| macOS 15 | x86-64 | 15.8.3 | Not required for a merge. GitHub often has no free runner; the last run in which every test passed was for commit `9ddb923` (2026-12-24) |
+| macOS 15 | x86-64 | 15.8.3 | Not required for a merge. GitHub often has no free runner; the last run in which every test passed was for commit `4bdb340` (2026-12-25) |
+| macOS 26 | ARM64 | 26.7.3 | Not required for a merge either; the last run in which every test passed was for commit `feb0cf9` (2026-12-25) |
 
-Not tested: macOS with ARM processors (the workflow has jobs for macOS 15 and
-26, but they got no runner so far) and Windows, whose code was compiled once
-with MinGW-w64 GCC 13 but never run
+Not tested: macOS 15 with ARM processors (the workflow has a job for it, but no
+run since the last fix for these processors got a runner) and Windows, whose
+code was compiled once with MinGW-w64 GCC 13 but never run
 ([known limits](known-limits.md#not-tested)).
 
 ## Build tools {#build-tools}
@@ -35,12 +36,12 @@ with MinGW-w64 GCC 13 but never run
 
 | Tool | Supported | Tested | Lower bound shown by |
 | --- | --- | --- | --- |
-| CMake | 3.28 or newer (policies up to 4.4) | 3.28.3 (local), 3.31.6, 4.4.3 (macOS), 4.5.1 (local) | `cmake_minimum_required(VERSION 3.28...4.4)` |
+| CMake | 3.28 or newer (policies up to 4.4) | 3.28.3 (local), 3.31.6, 4.4.3 (macOS 15), 4.5.1 (local, macOS 26) | `cmake_minimum_required(VERSION 3.28...4.4)` |
 | CMake for the `tidy` preset | 3.30 or newer | 3.31.6, 4.5.1 (local) | Tested in the template: before 3.30, `GenerateExportHeader` writes `#if 0` without `NOLINT`, which clang-tidy reports |
 | CMake presets schema | 6 | 6 | Workflow presets (`cmake --workflow`) |
 | Ninja | 1.11 or newer | 1.11.1 (local), 1.13.2 | C++ module scanning needs Ninja 1.11 |
 | vcpkg | the tested version only | tool 2026-11-30, registry commit `0e54c56` (2026-12-05) | Not determined |
-| Git | 2.43 or newer | 2.43.0 (local), 2.55.0 (macOS), 2.56.1 | Not determined below |
+| Git | 2.43 or newer | 2.43.0 (local), 2.55.0 (macOS 15), 2.56.1 | Not determined below |
 
 On Linux, vcpkg builds the only dependency, libbacktrace, and needs the
 Autotools for that. No other platform uses it
@@ -63,7 +64,7 @@ is C++20 without compiler extensions.
 | --- | --- | --- | --- |
 | GCC | 13, 14 | 13.3.0, 14.2.0 | 13 is the compiler of the reference jobs |
 | Clang | 18, 20 | 18.1.3, 20.1.2 | 19 was not run. Needs `clang-scan-deps` (Ubuntu: `clang-tools-<N>`): CMake scans C++20 sources for modules (CMP0155) |
-| Apple Clang | 17 | 17.0.0 | Xcode 16.4 |
+| Apple Clang | 17, 21 | 17.0.0, 21.0.0 | Xcode 16.4 and 26.6 |
 | MSVC | not supported | – | The presets use GCC and Clang flags |
 
 ## Tools at run time {#run-time-tools}
@@ -73,7 +74,7 @@ lines. On Linux it needs no tool.
 
 | Tool | Platform | Tested |
 | --- | --- | --- |
-| `atos` | macOS | the one of Xcode 16.4 |
+| `atos` | macOS | those of Xcode 16.4 and 26.6 |
 | `addr2line` | Windows | not tested |
 
 ## Code quality tools {#code-quality-tools}
