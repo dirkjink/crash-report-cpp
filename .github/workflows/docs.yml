@@ -92,7 +92,10 @@ jobs:
       # The packages' code only: the tests, the fuzz targets and the headers
       # generated into the build directory are not what the coverage is about.
       # One filter per package's source directory <path>/<name>/, from the
-      # layout discovery, nested workspaces included.
+      # layout discovery, nested workspaces included. Less than 90 % line or
+      # branch coverage over all packages fails the step, and with it a
+      # required check. Without the branches that the compiler adds to almost
+      # every call for an exception: no test makes each allocation fail.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
@@ -105,6 +108,8 @@ jobs:
             --html-details build/docs/coverage/index.html --html-title "crash-report-cpp – Coverage" \
             --json-summary build/docs/coverage-summary.json \
             --print-summary \
+            --exclude-throw-branches \
+            --fail-under-line 90 --fail-under-branch 90 \
             build/docs
 
       - name: Generate the test-evidence page

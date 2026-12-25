@@ -7,10 +7,11 @@
 int main() {
   // What is tested: the text and the name of the log file for a fixed time,
   //   with and without stack frames, and a program name with characters a
-  //   file name cannot hold.
+  //   file name cannot hold, a control character among them.
   // Success criteria: the text is name and version, time, reason and one
   //   line per frame, separated by blank lines; the name starts with the
-  //   time as digits; '/' and ':' become '_'.
+  //   time as digits; '/', ':' and a line break
+  //   become '_'.
   // Why it matters: the log is the library's whole result, and a program
   //   name with a '/' would otherwise name a directory that does not exist,
   //   so that the crash leaves no log.
@@ -43,6 +44,10 @@ int main() {
   if (crash_report::details::log_file_name("a/b: c", time) !=
       "20170807-094238 a_b_ c Crash.log") {
     return 4;
+  }
+  if (crash_report::details::log_file_name("a\nb", time) !=
+      "20170807-094238 a_b Crash.log") {
+    return 5;
   }
   return 0;
 }
