@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 
 #include <sys/types.h>
@@ -54,6 +55,20 @@ namespace crash_report_test {
   }
   return overflow_stack(local + 1) + local;
 }
+
+// Clang's -fsanitize=function reads the memory before the function, and so
+// would crash here instead of at the address 0.
+#  if LIBCRASH_REPORT_IS(COMPILER_CLANG)
+[[clang::no_sanitize("function")]]
+#  endif
+[[gnu::noinline]] void
+call_null() {
+  // volatile: the compiler must not see the null pointer.
+  void (*const volatile function)() = nullptr;
+  // The analyzer is right: this is the crash.
+  // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
+  function();
+}
 #endif
 // NOLINTEND(misc-use-internal-linkage)
 }  // namespace crash_report_test
@@ -79,6 +94,17 @@ void print_and_throw(const crash_report::details::Crash& crash) {
   print_crash(crash);
   throw std::runtime_error("the callback failed");
 }
+
+#if !LIBCRASH_REPORT_IS(OS_MACOS)
+void print_and_install_again(const crash_report::details::Crash& crash) {
+  print_crash(crash);
+  try {
+    crash_report::details::install_crash_handler(print_crash);
+  } catch (const std::system_error&) {
+    print_crash({.reason = "std::system_error", .frames = {}});
+  }
+}
+#endif
 
 // Set by the handler of the first crash; the second thread then crashes too.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
@@ -159,14 +185,17 @@ Result crash_in_child(
 int main() {
   // What is tested: the posix implementation of the internal platform layer:
   //   its name, and the crash handler, each time in a child process: after
-  //   SIGSEGV, on a deep stack, after a stack overflow (not on macOS), with a
-  //   callback that aborts or throws, and with a second thread that crashes
-  //   while the handler runs.
+  //   SIGSEGV, on a deep stack, after a stack overflow and after a call of a
+  //   null pointer (both not on macOS), with a callback that aborts, throws or
+  //   installs the handler again (the last not on macOS), and with a second
+  //   thread that crashes while the handler runs.
   // Success criteria: platform_name() is "posix"; each child exits with 1
   //   and reports SIGSEGV; the trace of the first names the function that
   //   crashed; that of the second has 64 frames, first the function that
   //   crashed, last the recursive one; that of the overflow has the recursive
-  //   one among its first five frames; the others report one crash, the first.
+  //   one among its first five frames; that of the null pointer starts with
+  //   the address 0; installing again throws std::system_error, as the stack
+  //   of the handler is in use; the others report one crash, the first.
   // Why it matters: the function names are what the library is for; a deep
   //   stack must not take the handler longer than its 60 seconds, and
   //   without a stack of its own the handler would crash itself after a
@@ -210,6 +239,19 @@ int main() {
       overflow.output.substr(0, overflow.output.find("[5] "));
   if (top.find("crash_report_test::overflow_stack") == std::string::npos) {
     return 4;
+  }
+  const Result null_call = crash_in_child(crash_report_test::call_null);
+  if (null_call.exit_code != EXIT_FAILURE ||
+      !null_call.output.starts_with("Caught SIGSEGV: ") ||
+      null_call.output.find("\n[0] 0x0000000000000000 ??\n") ==
+          std::string::npos) {
+    return 9;
+  }
+  const Result again =
+      crash_in_child(crash_report_test::crash_here, print_and_install_again);
+  if (again.exit_code != EXIT_FAILURE ||
+      !again.output.ends_with("\nstd::system_error\n")) {
+    return 10;
   }
 #endif
   for (const auto handler : {print_and_abort, print_and_throw}) {

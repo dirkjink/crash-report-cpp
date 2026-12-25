@@ -11,7 +11,8 @@ int main() {
   //   "demo::crash(int) at main.cpp:12"; a C name and a malformed mangled
   //   name stay; "?? ??:0" and an echoed address become empty; "main at
   //   ??:?" becomes "main". Three lines give three locations, the unknown
-  //   one in the middle empty; a missing or an extra line gives none.
+  //   one in the middle empty, also without a line break at the end; a missing
+  //   or an extra line gives none.
   // Why it matters: these lines are what the reader of a crash log works
   //   with; "??" instead of a fallback would hide the module and offset, and
   //   a line assigned to the wrong address would name the wrong function.
@@ -51,6 +52,9 @@ int main() {
   if (!read_locations(output, 2).empty() ||
       !read_locations(output, 4).empty() || !read_locations("", 1).empty()) {
     return 8;
+  }
+  if (read_locations(output.substr(0, output.size() - 1), 3) != expected) {
+    return 9;
   }
   return 0;
 }

@@ -24,6 +24,8 @@ if(TARGET libcrash_report.posix.platform.test)
   target_link_libraries(libcrash_report.posix.platform.test PRIVATE Threads::Threads)
 endif()
 libcrash_report_add_unit_test(signal_code.test.cpp)
+libcrash_report_add_unit_test(stack_trace.test.cpp)
+libcrash_report_add_unit_test(write_log.test.cpp)
 if(NOT APPLE)
   # macOS has no user-dirs.dirs.
   libcrash_report_add_unit_test(desktop_directory.test.cpp)

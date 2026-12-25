@@ -28,7 +28,7 @@ ID: its [specification](https://dirkjink.github.io/cmake-canonical/spec/) and it
 | [Decision 0006: no Qt, and platforms that CI does not build](decisions/0006-crash-report-platforms.md) | why the library left Qt, and how the code for Windows and macOS is kept |
 | [Decision 0007: libbacktrace instead of addr2line](decisions/0007-libbacktrace.md) | why the library reads debug information itself on Linux, and what that costs |
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
-| [Coverage report](https://dirkjink.github.io/crash-report-cpp/coverage/) | line and branch coverage of the packages' code |
+| [Coverage report](https://dirkjink.github.io/crash-report-cpp/coverage/) | line and branch coverage of the packages' code; CI requires at least 90 % of both, not counting the compiler's exception branches |
 | [API reference: libcrash_report](https://dirkjink.github.io/crash-report-cpp/api/libcrash_report/) | generated with Doxygen from the public headers |
 
 
