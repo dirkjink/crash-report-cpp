@@ -51,8 +51,11 @@ void throw_uncaught() noexcept { throw_error(); }
 
 void write_out_of_bounds() {
   std::vector<int> values(1);
+  // 2^52 bytes behind the vector: above the addresses of a program, but below
+  // the top byte, which ARM processors ignore. An index that changes only that
+  // byte writes next to the vector there, without a crash.
   const volatile std::size_t index =
-      std::numeric_limits<std::size_t>::max() / 16;
+      std::numeric_limits<std::size_t>::max() >> 14U;
   volatile int* const elements = values.data();
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   elements[index] = 1;
