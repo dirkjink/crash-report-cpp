@@ -17,6 +17,7 @@ ID: its [specification](https://dirkjink.github.io/cmake-canonical/spec/) and it
 | Page | Contents |
 | --- | --- |
 | [Known limits](known-limits.md) | what the crash handler does not solve, and what was not tested |
+| [Toolset](TOOLSET.md) | the supported and tested versions of compilers, tools and platforms |
 | [Conventions](project/CONVENTION.md) | the most important conventions on one page, each with its rule IDs |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |
 | [Decision 0001: nested workspaces](decisions/0001-nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |
