@@ -1,6 +1,9 @@
 # crash_report
 
-[![Build](https://github.com/dirkjink/crash-report-cpp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dirkjink/crash-report-cpp/actions/workflows/build.yml)
+<!-- The build badge shows the required check "Build" on main, not the
+     workflow: that also fails for a job on which "Build" does not depend,
+     such as the dependency scan (build.yml). -->
+[![Build](https://img.shields.io/github/check-runs/dirkjink/crash-report-cpp/main?nameFilter=Build&label=Build)](https://github.com/dirkjink/crash-report-cpp/actions/workflows/build.yml?query=branch%3Amain)
 [![CodeQL](https://github.com/dirkjink/crash-report-cpp/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dirkjink/crash-report-cpp/actions/workflows/codeql.yml)
 [![Docs](https://github.com/dirkjink/crash-report-cpp/actions/workflows/docs.yml/badge.svg?branch=main)](https://dirkjink.github.io/crash-report-cpp/)
 [![Coverage](https://dirkjink.github.io/crash-report-cpp/coverage/badge.svg)](https://dirkjink.github.io/crash-report-cpp/coverage/)
